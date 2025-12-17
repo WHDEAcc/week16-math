@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第十六周学情反馈 - 第1-5题 + 第18-20题动画教学</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; overflow: hidden; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: #0a0a1a; color: #fff; display: flex; }
+        .canvas-area { flex: 1; display: flex; flex-direction: column; background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 100%); position: relative; }
+        #mainCanvas { flex: 1; width: 100%; }
+        .step-text { position: absolute; bottom: 20px; left: 20px; right: 20px; font-size: 1.25em; padding: 18px; background: rgba(123, 44, 191, 0.3); border-radius: 15px; border-left: 5px solid #7b2cbf; backdrop-filter: blur(10px); line-height: 1.6; }
+        .formula-display { position: absolute; bottom: 130px; left: 50%; transform: translateX(-50%); font-size: 1.3em; padding: 12px 25px; background: rgba(255, 193, 7, 0.2); border: 2px solid #ffc107; border-radius: 12px; color: #ffc107; opacity: 0; transition: opacity 0.5s; max-width: 80%; text-align: center; z-index: 10; }
+        .formula-display.show { opacity: 1; }
+        .question-tab { position: absolute; top: 15px; left: 15px; right: 15px; display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+        .question-tab::-webkit-scrollbar { height: 6px; }
+        .question-tab::-webkit-scrollbar-thumb { background: rgba(0,212,255,0.35); border-radius: 6px; }
+        .question-tab::-webkit-scrollbar-track { background: rgba(255,255,255,0.06); }
+        .tab-btn { padding: 8px 16px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #fff; cursor: pointer; transition: all 0.3s; font-size: 0.9em; }
+        .tab-btn { flex: 0 0 auto; white-space: nowrap; }
+        .tab-btn.active { background: linear-gradient(135deg, #00d4ff, #0099ff); border-color: #00d4ff; }
+        .tab-btn:hover { transform: translateY(-2px); }
+        .sub-tab { position: absolute; top: 60px; left: 15px; display: flex; gap: 6px; }
+        .sub-tab-btn { padding: 6px 14px; background: rgba(255,152,0,0.2); border: 1px solid rgba(255,152,0,0.4); border-radius: 6px; color: #ff9800; cursor: pointer; font-size: 0.85em; }
+        .sub-tab-btn.active { background: rgba(255,152,0,0.5); border-color: #ff9800; }
+        .auto-indicator { position: absolute; top: 15px; right: 15px; background: rgba(255, 87, 34, 0.8); padding: 8px 16px; border-radius: 20px; display: none; align-items: center; gap: 8px; font-size: 0.9em; }
+        .auto-indicator.show { display: flex; }
+        .pulse-dot { width: 10px; height: 10px; background: #fff; border-radius: 50%; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .control-panel { width: 380px; background: linear-gradient(180deg, #16213e 0%, #1a1a2e 100%); padding: 15px; display: flex; flex-direction: column; border-left: 1px solid rgba(255,255,255,0.1); overflow-y: auto; }
+        .panel-title { font-size: 1.3em; text-align: center; margin-bottom: 12px; background: linear-gradient(90deg, #00d4ff, #7b2cbf); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .problem-box { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 12px; margin-bottom: 12px; border: 1px solid rgba(0, 212, 255, 0.3); font-size: 0.88em; line-height: 1.7; max-height: 200px; overflow-y: auto; }
+        .problem-box h3 { color: #00d4ff; margin-bottom: 8px; font-size: 1em; }
+        .problem-box .highlight { color: #ffc107; font-weight: bold; }
+        .progress-container { margin-bottom: 12px; }
+        .progress-bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #00d4ff, #7b2cbf); width: 0%; transition: width 0.5s; }
+        .progress-text { text-align: center; margin-top: 6px; color: #888; font-size: 0.85em; }
+        .value-display { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+        .value-box { background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 8px; padding: 8px; text-align: center; transition: all 0.5s; }
+        .value-box.highlight { background: rgba(0, 212, 255, 0.3); transform: scale(1.03); box-shadow: 0 0 12px rgba(0, 212, 255, 0.5); }
+        .value-box .name { font-size: 0.75em; color: #aaa; margin-bottom: 2px; }
+        .value-box .value { font-size: 1.1em; font-weight: bold; color: #00d4ff; }
+        .buttons { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+        .btn-row { display: flex; gap: 8px; }
+        .btn { flex: 1; background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; padding: 12px 14px; border-radius: 10px; cursor: pointer; font-size: 0.95em; transition: all 0.3s; }
+        .btn:hover { transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn.primary { background: linear-gradient(135deg, #00d4ff, #0099ff); }
+        .btn.auto { background: linear-gradient(135deg, #ff5722, #ff9800); }
+        .btn.reset { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); }
+        .btn.stop { background: linear-gradient(135deg, #f44336, #e91e63); }
+        .copyright { text-align: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); color: #666; font-size: 0.7em; }
+    </style>
+</head>
+<body>
+    <div class="canvas-area">
+        <canvas id="mainCanvas"></canvas>
+        <div class="question-tab" id="questionTab"></div>
+        <div class="auto-indicator" id="autoIndicator"><div class="pulse-dot"></div><span>自动演示中</span></div>
+        <div class="formula-display" id="formulaDisplay"></div>
+        <div class="step-text" id="stepText">选择题目，点击"开始教学"按钮开始学习 👉</div>
+    </div>
+
+    <div class="control-panel">
+        <div class="panel-title" id="panelTitle">🧠 第1题：倒数</div>
+        <div class="problem-box" id="problemBox"><h3>📋 题目</h3><div id="problemContent"></div></div>
+        <div class="progress-container">
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+            <div class="progress-text" id="progressText">步骤 0 / 0</div>
+        </div>
+        <div class="value-display" id="valueDisplay"></div>
+        <div class="buttons">
+            <button class="btn primary" id="startBtn" onclick="startTeaching()">▶ 开始教学</button>
+            <div class="btn-row">
+                <button class="btn" id="prevBtn" onclick="prevStep()" disabled>← 上一步</button>
+                <button class="btn" id="nextBtn" onclick="nextStep()" disabled>下一步 →</button>
+            </div>
+            <button class="btn auto" id="autoBtn" onclick="autoPlay()">🎬 整体演示</button>
+            <button class="btn reset" id="resetBtn" onclick="resetAll()">🔄 重新开始</button>
+        </div>
+        <div class="copyright">copyright @ 苹果数学试验室 202512</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        let currentQuestion = '1';
+        let currentStep = 0;
+        let totalSteps = 0;
+        let autoPlaying = false;
+        let autoPlayTimer = null;
+
+        const tabOrder = [
+            { key: '1', label: '第1题' },
+            { key: '2', label: '第2题' },
+            { key: '3', label: '第3题' },
+            { key: '4', label: '第4题' },
+            { key: '5', label: '第5题' },
+            { key: '6', label: '第6题' },
+            { key: '7', label: '第7题' },
+            { key: '8', label: '第8题' },
+            { key: '9', label: '第9题' },
+            { key: '10', label: '第10题' },
+            { key: '11', label: '第11题' },
+            { key: '12', label: '第12题' },
+            { key: '13', label: '第13题' },
+            { key: '14-1', label: '第14题(1)' },
+            { key: '14-2', label: '第14题(2)' },
+            { key: '14-3', label: '第14题(3)' },
+            { key: '15', label: '第15题' },
+            { key: '16-1', label: '第16题(1)' },
+            { key: '16-2', label: '第16题(2)' },
+            { key: '17-1', label: '第17题(1)' },
+            { key: '17-2', label: '第17题(2)' },
+            { key: '18-1', label: '第18题(1)' },
+            { key: '18-2', label: '第18题(2)' },
+            { key: '19-1', label: '第19题(任务1)' },
+            { key: '19-2', label: '第19题(任务2)' },
+            { key: '19-3', label: '第19题(任务3)' },
+            { key: '20-1', label: '第20题(1)' },
+            { key: '20-2', label: '第20题(2)' },
+            { key: '20-3', label: '第20题(3)' }
+        ];
+
+        function renderTabs() {
+            const tabEl = document.getElementById('questionTab');
+            tabEl.innerHTML = tabOrder.map((t, idx) =>
+                `<button class="tab-btn ${idx === 0 ? 'active' : ''}" data-q="${t.key}">${t.label}</button>`
+            ).join('');
+            tabEl.querySelectorAll('button').forEach(btn => {
+                btn.addEventListener('click', () => switchQuestion(btn.dataset.q));
+            });
+        }
+
+        const questions = {
+            '1': {
+                title: "🧠 第1题：倒数",
+                content: `<p>农历2025年是乙巳蛇年，数字<span class="highlight">2025</span>的倒数是（  ）</p>
+                <p>A. 2025　B. −2025　C. <span class="highlight">1/2025</span>　D. −1/2025</p>`,
+                values: [
+                    {name:"原数",id:"q1n",init:"2025"},
+                    {name:"倒数",id:"q1r",init:"?"},
+                    {name:"选项",id:"q1a",init:"?"},
+                    {name:"要点",id:"q1k",init:"倒数=1/原数"}
+                ],
+                steps: [
+                    {text:"🎬 倒数的定义：一个数a(≠0)的倒数是 1/a",formula:"倒数 = 1 ÷ 原数"},
+                    {text:"📌 这里原数是 2025（不为0，所以有倒数）",formula:"a = 2025"},
+                    {text:"🧮 2025 的倒数 = 1/2025",formula:"1/2025",update:{q1r:"1/2025"}},
+                    {text:"✅ 与选项对照：C 是 1/2025",formula:"选择 C",update:{q1a:"C"}},
+                    {text:"✅ 答案：C",formula:"完成！"}
+                ]
+            },
+            '2': {
+                title: "🧠 第2题：科学记数法",
+                content: `<p>将 <span class="highlight">280000000000</span> 用科学记数法表示为（  ）</p>
+                <p>A. 0.28×10<sup>11</sup>　B. <span class="highlight">2.8×10<sup>11</sup></span>　C. 2.8×10<sup>12</sup>　D. 28×10<sup>11</sup></p>`,
+                values: [
+                    {name:"原数",id:"q2n",init:"280000000000"},
+                    {name:"有效数",id:"q2a",init:"?"},
+                    {name:"指数",id:"q2p",init:"?"},
+                    {name:"结果",id:"q2r",init:"?"},
+                    {name:"选项",id:"q2o",init:"?"},
+                    {name:"要点",id:"q2k",init:"1≤a<10"}
+                ],
+                steps: [
+                    {text:"🎬 科学记数法：写成 a×10^n，其中 1≤a<10",formula:"N = a × 10^n"},
+                    {text:"📌 把小数点从 280000000000 移到第一个非0数字后面",formula:"280000000000 → 2.8"},
+                    {text:"🧮 280000000000 = 2.8 × 10^n（需要确定 n）",formula:"= 2.8 × 10^n",update:{q2a:"2.8"}},
+                    {text:"🧮 小数点向左移动了 11 位，所以 n=11",formula:"n = 11",update:{q2p:"11"}},
+                    {text:"✅ 得到：2.8×10^11",formula:"2.8×10^11",update:{q2r:"2.8×10^11"}},
+                    {text:"✅ 与选项对照：B",formula:"选择 B",update:{q2o:"B"}},
+                    {text:"✅ 答案：B",formula:"完成！"}
+                ]
+            },
+            '3': {
+                title: "🧩 第3题：正方体展开图",
+                content: `<p>下列正方体展开图中，经过折叠可以得到正方体的是（  ）</p>
+                <p>A　B　C　D（见图）</p>
+                <p><strong>提示：</strong>正方体有6个面；折叠时不能出现两个面重合“打架”。</p>`,
+                values: [
+                    {name:"面数",id:"q3f",init:"6"},
+                    {name:"排除",id:"q3x",init:"?"},
+                    {name:"正确",id:"q3ok",init:"?"},
+                    {name:"选项",id:"q3o",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 正方体展开图：必须由6个全等正方形组成，且折叠后6个面分别对应立方体6个方向",formula:"6个面且不重叠"},
+                    {text:"👀 先观察四个选项的结构（A/B/C/D）",formula:""},
+                    {text:"❌ 选项A：两个“上面”的位置会在折叠时争夺同一个面，容易重叠",formula:"A 不可",update:{q3x:"排除A"}},
+                    {text:"❌ 选项B：两侧突出的两块折起来会互相碰撞/重叠",formula:"B 不可",update:{q3x:"排除A、B"}},
+                    {text:"✅ 选项C：属于常见标准展开图（折叠后6面能各就各位）",formula:"C 可",update:{q3ok:"C可"}},
+                    {text:"❌ 选项D：五连排再加一块，折叠时会出现面无法闭合或重叠",formula:"D 不可",update:{q3x:"排除A、B、D"}},
+                    {text:"🎯 因此唯一能折成正方体的是 C",formula:"选择 C",update:{q3o:"C"}},
+                    {text:"✅ 答案：C",formula:"完成！"}
+                ]
+            },
+            '4': {
+                title: "📐 第4题：角平分线",
+                content: `<p>如图，∠AOB = <span class="highlight">55°</span>，射线 OC 平分 ∠AOB，则 ∠COB 的度数为（  ）</p>
+                <p>A. 27.30°　B. <span class="highlight">27°30′</span>　C. 27°5″　D. 27°5′</p>`,
+                values: [
+                    {name:"∠AOB",id:"q4a",init:"55°"},
+                    {name:"平分",id:"q4b",init:"∠AOC=∠COB"},
+                    {name:"∠COB",id:"q4c",init:"?"},
+                    {name:"选项",id:"q4o",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 角平分线：把一个角分成两个相等的角",formula:"∠AOC = ∠COB"},
+                    {text:"🧮 ∠COB = ∠AOB ÷ 2 = 55° ÷ 2",formula:"∠COB = 55°/2"},
+                    {text:"🧮 55 ÷ 2 = 27.5（度）",formula:"27.5°"},
+                    {text:"📌 把 0.5° 化成分：1° = 60′，所以 0.5° = 30′",formula:"0.5° = 30′"},
+                    {text:"✅ ∠COB = 27°30′",formula:"27°30′",update:{q4c:"27°30′"}},
+                    {text:"✅ 与选项对照：B",formula:"选择 B",update:{q4o:"B"}},
+                    {text:"✅ 答案：B",formula:"完成！"}
+                ]
+            },
+            '5': {
+                title: "🧊 第5题：截面形状（几何体）",
+                content: `<p>用一个平面去截以下几何体，截面的形状<strong>不可能</strong>是长方形的是（  ）</p>
+                <p>A. 正方体　B. 圆柱　C. <span class="highlight">圆锥</span>　D. 多棱柱（见图）</p>`,
+                values: [
+                    {name:"长方形截面",id:"q5k",init:"四边形+直角"},
+                    {name:"A",id:"q5a",init:"?"},
+                    {name:"B",id:"q5b",init:"?"},
+                    {name:"C",id:"q5c",init:"?"},
+                    {name:"D",id:"q5d",init:"?"},
+                    {name:"选项",id:"q5o",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 判断思路：能出现“长方形截面”，通常需要被截到的截面是一个四边形",formula:"长方形=四边形"},
+                    {text:"✅ A 正方体：用平面平行于一个面去截，截面就是长方形（或正方形）",formula:"A 可",update:{q5a:"可"}},
+                    {text:"✅ B 圆柱：用平面平行于轴截，截面是长方形",formula:"B 可",update:{q5b:"可"}},
+                    {text:"❌ C 圆锥：平面截圆锥得到的是圆/椭圆/抛物线/双曲线或三角形（过顶点），不是长方形",formula:"C 不可",update:{q5c:"不可"}},
+                    {text:"✅ D 多棱柱：平面平行于侧棱截，截面可以是长方形",formula:"D 可",update:{q5d:"可"}},
+                    {text:"🎯 所以不可能是长方形截面的是 C（圆锥）",formula:"选择 C",update:{q5o:"C"}},
+                    {text:"✅ 答案：C",formula:"完成！"}
+                ]
+            },
+            '6': {
+                title: "🧠 第6题：判断说法正误",
+                content: `<p>下列说法中<strong>错误</strong>的是（  ）</p>
+                <p>A. 若 x = −5，则 |x| = −x</p>
+                <p>B. 若 2x = 2y，则 x = y</p>
+                <p>C. 若 x − 2 = y − 2，则 x = y</p>
+                <p>D. 若 3x = 3y，则 3/x = 3/y</p>`,
+                values: [
+                    {name:"A",id:"q6a",init:"?"},
+                    {name:"B",id:"q6b",init:"?"},
+                    {name:"C",id:"q6c",init:"?"},
+                    {name:"D",id:"q6d",init:"?"},
+                    {name:"错误项",id:"q6ans",init:"?"},
+                    {name:"关键点",id:"q6k",init:"不能随便除以0"}
+                ],
+                steps: [
+                    {text:"🎬 题意：找出‘逻辑上不一定成立’的那一句",formula:"错误=不一定成立"},
+                    {text:"✅ A：x=-5 时，|x|=5，-x=5，成立",formula:"|−5| = 5 = −(−5)",update:{q6a:"对"}},
+                    {text:"✅ B：2x=2y，两边同除以2(2≠0)，得x=y，成立",formula:"2x=2y ⇒ x=y",update:{q6b:"对"}},
+                    {text:"✅ C：x−2=y−2，两边同加2，得x=y，成立",formula:"x−2=y−2 ⇒ x=y",update:{q6c:"对"}},
+                    {text:"⚠️ D：3x=3y ⇒ x=y 没问题；但要写 3/x=3/y 需要 x、y 都不为0",formula:"若x=0会出现除以0"},
+                    {text:"❌ 当 x=y=0 时，3x=3y 成立，但 3/x 没意义，所以D不一定成立",formula:"D 错",update:{q6d:"错",q6ans:"D"}},
+                    {text:"✅ 答案：D",formula:"完成！"}
+                ]
+            },
+            '7': {
+                title: "🎵 第7题：整式表示（音符时长）",
+                content: `<p>全音符时长设为 <span class="highlight">t</span>。</p>
+                <p>二分音符：t/2；四分音符：t/4；八分音符：t/8。</p>
+                <p>若有 <span class="highlight">m</span> 个四分音符和 <span class="highlight">n</span> 个八分音符，则总时长T用整式表示为（  ）</p>
+                <p>A. <span class="highlight">T = 1/4·m·t + 1/8·n·t</span>　B. T = m + n + t　C. T = 1/4(m+n)t　D. T = 1/4 m + 1/8 n</p>`,
+                values: [
+                    {name:"四分音符",id:"q7q",init:"t/4"},
+                    {name:"八分音符",id:"q7e",init:"t/8"},
+                    {name:"m个四分",id:"q7m",init:"?"},
+                    {name:"n个八分",id:"q7n",init:"?"},
+                    {name:"T",id:"q7t",init:"?"},
+                    {name:"选项",id:"q7ans",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 每个四分音符时长是 t/4，所以 m 个的总时长 = m·t/4",formula:"m个四分：m·(t/4)"},
+                    {text:"🧮 也就是 (m/4)·t",formula:"= (m/4)·t",update:{q7m:"(m/4)t"}},
+                    {text:"🎬 每个八分音符时长是 t/8，所以 n 个的总时长 = n·t/8",formula:"n个八分：n·(t/8)"},
+                    {text:"🧮 也就是 (n/8)·t",formula:"= (n/8)·t",update:{q7n:"(n/8)t"}},
+                    {text:"➕ 总时长 T = (m/4)t + (n/8)t",formula:"T = (m/4)t + (n/8)t",update:{q7t:"(m/4)t+(n/8)t"}},
+                    {text:"✅ 与选项对照：A",formula:"选择 A",update:{q7ans:"A"}},
+                    {text:"✅ 答案：A",formula:"完成！"}
+                ]
+            },
+            '8': {
+                title: "⏰ 第8题：钟表重合（追及问题）",
+                content: `<p>如图，星期日下午3点，小红开始练习跳绳，结束时看到时钟上的分针与时针刚好重合。</p>
+                <p>假设跳绳时间不超过1小时，则她跳绳时间（分钟）约为（  ）</p>
+                <p>A. <span class="highlight">16</span>　B. 20　C. 22　D. 25</p>`,
+                values: [
+                    {name:"分针速度",id:"q8m",init:"6°/分"},
+                    {name:"时针速度",id:"q8h",init:"0.5°/分"},
+                    {name:"初始夹角",id:"q8d",init:"90°"},
+                    {name:"t(分钟)",id:"q8t",init:"?"},
+                    {name:"结果",id:"q8r",init:"?"},
+                    {name:"选项",id:"q8ans",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 3:00 时：分针在12点（0°），时针在3点（90°）",formula:"初始夹角=90°"},
+                    {text:"📌 分针每分钟走 6°，时针每分钟走 0.5°",formula:"分针6°/分，时针0.5°/分"},
+                    {text:"🧮 设经过 t 分钟后重合：分针角度=6t，时针角度=90+0.5t",formula:"6t = 90 + 0.5t"},
+                    {text:"🧮 解方程：5.5t=90 ⇒ t=90/5.5≈16.36",formula:"t≈16.36",update:{q8t:"90/5.5"}},
+                    {text:"✅ 约为 16 分钟",formula:"约16分钟",update:{q8r:"≈16.36分"}},
+                    {text:"✅ 选 A",formula:"选择 A",update:{q8ans:"A"}},
+                    {text:"✅ 答案：A",formula:"完成！"}
+                ]
+            },
+            '9': {
+                title: "📦 第9题：正方体相对面（展开图）",
+                content: `<p>小明制作正方体粉笔盒，准备在正面“<span class="highlight">chalk</span>”的相对面画笑脸。</p>
+                <p>展开图如图所示，则笑脸应画在图中的（  ）处。</p>`,
+                values: [
+                    {name:"正面",id:"q9front",init:"chalk"},
+                    {name:"相对面",id:"q9opp",init:"?"},
+                    {name:"答案",id:"q9ans",init:"?"},
+                    {name:"要点",id:"q9k",init:"相对面=折叠后法向相反"}
+                ],
+                steps: [
+                    {text:"🎬 正方体相对面：折叠后在空间中方向相反的一对面",formula:"相对面成对出现"},
+                    {text:"👀 从展开图出发：让‘chalk’作为正面折起",formula:""},
+                    {text:"🧩 折叠时：与‘chalk’隔着一条边翻起的面是相邻面，不是相对面",formula:"相邻≠相对"},
+                    {text:"✅ 折叠后与‘chalk’相对的是 D 面",formula:"相对面=D",update:{q9opp:"D",q9ans:"D"}},
+                    {text:"✅ 答案：D",formula:"完成！"}
+                ]
+            },
+            '10': {
+                title: "📏 第10题：线段中点与长度",
+                content: `<p>如图，已知线段 AB = 12。</p>
+                <p>点 C 是 AB 的中点；点 D 是 CB 的中点；E 为线段 DB 上一点。</p>
+                <p>若 DE = 2，求 AE 的长度。</p>`,
+                values: [
+                    {name:"AB",id:"q10ab",init:"12"},
+                    {name:"AC=CB",id:"q10ac",init:"?"},
+                    {name:"CD=DB",id:"q10cd",init:"?"},
+                    {name:"DE",id:"q10de",init:"2"},
+                    {name:"AD",id:"q10ad",init:"?"},
+                    {name:"AE",id:"q10ae",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 C 是 AB 中点，所以 AC=CB=12÷2=6",formula:"AC=CB=6",update:{q10ac:"6"}},
+                    {text:"🎬 D 是 CB 中点，所以 CD=DB=6÷2=3",formula:"CD=DB=3",update:{q10cd:"3"}},
+                    {text:"🧮 先求 AD：AD = AC + CD = 6 + 3 = 9",formula:"AD=9",update:{q10ad:"9"}},
+                    {text:"🧮 E 在 DB 上且 DE=2，所以 AE = AD + DE = 9 + 2",formula:"AE=11"},
+                    {text:"✅ AE = 11",formula:"AE=11",update:{q10ae:"11"}},
+                    {text:"✅ 答案：11",formula:"完成！"}
+                ]
+            },
+            '11': {
+                title: "🧠 第11题：参数使方程解为3",
+                content: `<p>当 a = ______ 时，关于 x 的方程</p>
+                <p><span class="highlight">(x+2)/10 + (x-a)/2 = 1</span></p>
+                <p>的解是 x = 3。</p>`,
+                values: [
+                    {name:"方程",id:"q11eq",init:"(x+2)/10+(x-a)/2=1"},
+                    {name:"给定解",id:"q11x",init:"x=3"},
+                    {name:"a",id:"q11a",init:"?"},
+                    {name:"结果",id:"q11r",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 题意：让 x=3 成为方程的解，所以把 x=3 代入方程",formula:"代入 x=3"},
+                    {text:"🧮 (3+2)/10 + (3-a)/2 = 1",formula:"5/10 + (3-a)/2 = 1"},
+                    {text:"🧮 5/10=1/2，所以 (3-a)/2 = 1 - 1/2 = 1/2",formula:"(3-a)/2=1/2"},
+                    {text:"🧮 两边乘2：3-a=1 ⇒ a=2",formula:"a=2",update:{q11a:"2",q11r:"2"}},
+                    {text:"✅ 答案：2",formula:"完成！"}
+                ]
+            },
+            '12': {
+                title: "⭐ 第12题：新运算化简",
+                content: `<p>定义：x★y=|x+y|，x◆y=|x|+|y|。</p>
+                <p>数轴上点的位置关系如图：<span class="highlight">b &lt; a &lt; 0 &lt; c</span></p>
+                <p>化简：(a★b) − (b◆c) = ______</p>`,
+                values: [
+                    {name:"a的符号",id:"q12a",init:"a<0"},
+                    {name:"b的符号",id:"q12b",init:"b<0"},
+                    {name:"c的符号",id:"q12c",init:"c>0"},
+                    {name:"a★b",id:"q12ab",init:"?"},
+                    {name:"b◆c",id:"q12bc",init:"?"},
+                    {name:"结果",id:"q12r",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 由数轴：a、b都是负数，c是正数",formula:"b<a<0<c"},
+                    {text:"🧮 a★b = |a+b|。因为a+b仍为负数，所以 |a+b| = -(a+b)",formula:"a★b=-(a+b)",update:{q12ab:"-(a+b)"}},
+                    {text:"🧮 b◆c = |b|+|c|。b<0 ⇒ |b|=-b；c>0 ⇒ |c|=c",formula:"b◆c=-b+c",update:{q12bc:"-b+c"}},
+                    {text:"🧮 (a★b)-(b◆c)=-(a+b)-(-b+c)",formula:"=-(a+b)+b-c"},
+                    {text:"✅ 化简：= -a - c",formula:"结果 = -a - c",update:{q12r:"-a-c"}},
+                    {text:"✅ 答案：-a-c",formula:"完成！"}
+                ]
+            },
+            '13': {
+                title: "🔥 第13题：火柴棒规律",
+                content: `<p>图①需6根，图②需11根，图③需16根……</p>
+                <p>依次类推，图100中共需______根火柴棒。</p>`,
+                values: [
+                    {name:"第1项",id:"q13a1",init:"6"},
+                    {name:"第2项",id:"q13a2",init:"11"},
+                    {name:"第3项",id:"q13a3",init:"16"},
+                    {name:"公差",id:"q13d",init:"?"},
+                    {name:"通项",id:"q13f",init:"?"},
+                    {name:"第100项",id:"q13r",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 观察数列：6，11，16……相邻两项差是多少？",formula:"求公差"},
+                    {text:"🧮 11-6=5，16-11=5，所以是等差数列，公差d=5",formula:"d=5",update:{q13d:"5"}},
+                    {text:"🧮 通项：a_n = a_1 + (n-1)d = 6 + (n-1)·5",formula:"a_n=6+5(n-1)"},
+                    {text:"📝 化简：a_n = 5n + 1",formula:"a_n=5n+1",update:{q13f:"5n+1"}},
+                    {text:"🧮 a_100 = 5×100 + 1 = 501",formula:"a_100=501",update:{q13r:"501"}},
+                    {text:"✅ 答案：501",formula:"完成！"}
+                ]
+            },
+            '14-1': {
+                title: "🧮 第14题(1)：有理数运算",
+                content: `<p>计算：<span class="highlight">5 + (−9) − (−3) − 7</span></p>`,
+                values: [
+                    {name:"表达式",id:"q141e",init:"5+(-9)-(-3)-7"},
+                    {name:"结果",id:"q141r",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 先把‘减负数’变成‘加正数’：−(−3)=+3",formula:"5-9+3-7"},
+                    {text:"🧮 计算：5-9=-4，-4+3=-1，-1-7=-8",formula:"结果=-8",update:{q141r:"-8"}},
+                    {text:"✅ 答案：-8",formula:"完成！"}
+                ]
+            },
+            '14-2': {
+                title: "🧮 第14题(2)：乘方与混合运算",
+                content: `<p>计算：<span class="highlight">(−1)<sup>2025</sup> − 2<sup>3</sup> ÷ |−5+3| × (−7)</span></p>`,
+                values: [
+                    {name:"(−1)^2025",id:"q142a",init:"?"},
+                    {name:"2^3",id:"q142b",init:"?"},
+                    {name:"|−5+3|",id:"q142c",init:"?"},
+                    {name:"乘除结果",id:"q142d",init:"?"},
+                    {name:"最终",id:"q142r",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 先算乘方与绝对值：(-1)^2025=-1；2^3=8；|-5+3|=|-2|=2",formula:"-1, 8, 2",update:{q142a:"-1",q142b:"8",q142c:"2"}},
+                    {text:"🧮 再算乘除：8 ÷ 2 = 4，4 × (−7) = −28",formula:"8÷2×(-7)=-28",update:{q142d:"-28"}},
+                    {text:"🧮 原式 = (-1) − (−28) = 27",formula:"-1+28=27",update:{q142r:"27"}},
+                    {text:"✅ 答案：27",formula:"完成！"}
+                ]
+            },
+            '14-3': {
+                title: "🧮 第14题(3)：解方程",
+                content: `<p>解方程：<span class="highlight">x/2 − 2 − x/10 = 1/5</span></p>`,
+                values: [
+                    {name:"方程",id:"q143e",init:"x/2-2-x/10=1/5"},
+                    {name:"最小公倍数",id:"q143l",init:"10"},
+                    {name:"化简",id:"q143s",init:"?"},
+                    {name:"x",id:"q143x",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 两边同乘10去分母",formula:"×10"},
+                    {text:"🧮 10·(x/2) − 10·2 − 10·(x/10) = 10·(1/5)",formula:"5x-20-x=2"},
+                    {text:"🧮 合并同类项：4x − 20 = 2",formula:"4x=22",update:{q143s:"4x-20=2"}},
+                    {text:"🧮 x = 22/4 = 11/2",formula:"x=11/2",update:{q143x:"11/2"}},
+                    {text:"✅ 答案：11/2",formula:"完成！"}
+                ]
+            },
+            '15': {
+                title: "🧮 第15题：化简与求值",
+                content: `<p>先化简，再求值：<span class="highlight">x² − 2(5x² − 4y) + 3(x² − y)</span></p>
+                <p>其中 x = −2，y = 3。</p>`,
+                values: [
+                    {name:"原式",id:"q15e",init:"x²-2(5x²-4y)+3(x²-y)"},
+                    {name:"化简",id:"q15s",init:"?"},
+                    {name:"代入",id:"q15v",init:"x=-2,y=3"},
+                    {name:"结果",id:"q15r",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 去括号：x² − 10x² + 8y + 3x² − 3y",formula:"= (1-10+3)x² + (8-3)y"},
+                    {text:"🧮 化简：= -6x² + 5y",formula:"-6x²+5y",update:{q15s:"-6x²+5y"}},
+                    {text:"🔢 代入 x=-2 ⇒ x²=4；y=3",formula:"-6·4+5·3"},
+                    {text:"🧮 计算：-24+15=-9",formula:"结果=-9",update:{q15r:"-9"}},
+                    {text:"✅ 答案：-9",formula:"完成！"}
+                ]
+            },
+            '16-1': {
+                title: "🧊 第16题(1)：三视图（正面/上面）",
+                content: `<p>如图是由完全相同的小立方体搭成的几何体。</p>
+                <p>(1) 在方格中画出该几何体从<strong>正面看</strong>、从<strong>上面看</strong>的形状图。</p>`,
+                values: [
+                    {name:"从正面看",id:"q161f",init:"?"},
+                    {name:"从上面看",id:"q161t",init:"?"},
+                    {name:"要点",id:"q161k",init:"正面看=每列取最高"},
+                    {name:"要点2",id:"q161k2",init:"上面看=看占地"}
+                ],
+                steps: [
+                    {text:"🎬 先数清：这个几何体由若干个1×1×1小正方体组成",formula:"观察立方体堆叠"},
+                    {text:"👀 从正面看：对每一列（从左到右）统计最高有几层",formula:"每列取最大高度"},
+                    {text:"✅ 正面看到3列：高度分别是 2、1、1",formula:"正面：2-1-1",update:{q161f:"2-1-1"}},
+                    {text:"👀 从上面看：只看占地（哪些位置有方块）",formula:"上面=脚印"},
+                    {text:"✅ 上面看是：3×2 的满格矩形（共6格）",formula:"上面：3×2",update:{q161t:"3×2满格(6格)"}},
+                    {text:"✅ 答：见画图（Canvas中绿色为正面视图，蓝色为上面视图）",formula:"完成！"}
+                ]
+            },
+            '16-2': {
+                title: "🧊 第16题(2)：表面积",
+                content: `<p>(2) 若每个小正方体的棱长都是 <span class="highlight">1cm</span>，求该几何体的表面积（cm²）。</p>`,
+                values: [
+                    {name:"小正方体个数N",id:"q162n",init:"?"},
+                    {name:"相邻对数",id:"q162adj",init:"?"},
+                    {name:"表面积",id:"q162s",init:"?"},
+                    {name:"单位",id:"q162u",init:"cm²"}
+                ],
+                steps: [
+                    {text:"🎬 表面积=外露的所有小正方形面之和；每个小正方体共有6个面",formula:"表面积=外露面数×1cm²"},
+                    {text:"📌 先数小正方体个数：N = 7（底层6个 + 左前角再叠1个）",formula:"N=7",update:{q162n:"7"}},
+                    {text:"🧮 方法：外露面数=6N-2×(相邻贴合对数)",formula:"S=6N-2k"},
+                    {text:"✅ 也可以直接数外露面：最终外露面数为 26",formula:"S=26",update:{q162adj:"(由模型自动统计)",q162s:"26"}},
+                    {text:"✅ 答案：26 cm²",formula:"完成！"}
+                ]
+            },
+            '17-1': {
+                title: "ƒ 第17题(1)：运算差",
+                content: `<p>定义：f(x)=2x+1。</p>
+                <p>计算：f(2025) − f(2024)</p>`,
+                values: [
+                    {name:"f(2025)",id:"q171a",init:"?"},
+                    {name:"f(2024)",id:"q171b",init:"?"},
+                    {name:"差",id:"q171d",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 代入定义：f(2025)=2×2025+1",formula:"=4051",update:{q171a:"4051"}},
+                    {text:"🧮 f(2024)=2×2024+1=4049",formula:"=4049",update:{q171b:"4049"}},
+                    {text:"🧮 差：4051−4049=2",formula:"=2",update:{q171d:"2"}},
+                    {text:"✅ 答案：2",formula:"完成！"}
+                ]
+            },
+            '17-2': {
+                title: "ƒ 第17题(2)：代数式运算",
+                content: `<p>定义：f(x)=2x+1。</p>
+                <p>化简：f(2x²+3x) − f(2x²−3x)</p>`,
+                values: [
+                    {name:"f(2x²+3x)",id:"q172a",init:"?"},
+                    {name:"f(2x²-3x)",id:"q172b",init:"?"},
+                    {name:"结果",id:"q172r",init:"?"}
+                ],
+                steps: [
+                    {text:"🎬 代入：f(2x²+3x)=2(2x²+3x)+1=4x²+6x+1",formula:"4x²+6x+1",update:{q172a:"4x²+6x+1"}},
+                    {text:"🧮 f(2x²−3x)=2(2x²−3x)+1=4x²−6x+1",formula:"4x²-6x+1",update:{q172b:"4x²-6x+1"}},
+                    {text:"🧮 相减： (4x²+6x+1) − (4x²−6x+1) = 12x",formula:"=12x",update:{q172r:"12x"}},
+                    {text:"✅ 答案：12x",formula:"完成！"}
+                ]
+            },
+            '18-1': {
+                title: "📐 第18题(1)：各板面积",
+                content: `<p>每层书架长<span class="highlight">a米</span>，宽和高均为<span class="highlight">b米</span>。</p>
+                <p>需要：横板A <span class="highlight">4块</span>、竖板B <span class="highlight">2块</span>、后板C <span class="highlight">1块</span></p>
+                <p><strong>求：</strong>每块横板A、竖板B、后板C的面积（用含a、b的代数式表示）</p>`,
+                values: [{name:"横板A",id:"valA",init:"?"},{name:"竖板B",id:"valB",init:"?"},{name:"后板C",id:"valC",init:"?"},{name:"总面积",id:"valTotal",init:"?"},{name:"a",id:"valA2",init:"a"},{name:"b",id:"valB2",init:"b"}],
+                steps: [
+                    {text:"🎬 观察书架：3层，每层长a米，宽和高都是b米",formula:""},
+                    {text:"📦 横板A：每层的隔板，长×宽 = a × b",formula:"横板A面积 = a × b"},
+                    {text:"✅ 横板A面积 = ab 平方米（共4块）",formula:"A = ab m²",update:{valA:"ab"}},
+                    {text:"📦 竖板B：两侧的侧板，高×宽 = 3b × b",formula:"竖板B面积 = 3b × b"},
+                    {text:"✅ 竖板B面积 = 3b² 平方米（共2块）",formula:"B = 3b² m²",update:{valB:"3b²"}},
+                    {text:"📦 后板C：背面板，长×高 = a × 3b",formula:"后板C面积 = a × 3b"},
+                    {text:"✅ 后板C面积 = 3ab 平方米（共1块）",formula:"C = 3ab m²",update:{valC:"3ab"}},
+                    {text:"✅ 本问答案：A=ab，B=3b²，C=3ab",formula:"完成！"}
+                ]
+            },
+            '18-2': {
+                title: "📐 第18题(2)：总面积与费用",
+                content: `<p><strong>已知：</strong>横板A 4块、竖板B 2块、后板C 1块；每层长a米，宽高b米。</p>
+                <p><strong>求：</strong>(1)制作一个书架需要板材总面积（用含a、b的代数式）</p>
+                <p>(2)若a=1米、b=0.5米，板材200元/㎡，费用多少？</p>`,
+                values: [{name:"A(每块)",id:"valA",init:"ab"},{name:"B(每块)",id:"valB",init:"3b²"},{name:"C(每块)",id:"valC",init:"3ab"},{name:"总面积",id:"valTotal",init:"?"},{name:"a",id:"valA2",init:"1"},{name:"b",id:"valB2",init:"0.5"}],
+                steps: [
+                    {text:"🎬 总面积=4块A + 2块B + 1块C",formula:"S=4A+2B+C"},
+                    {text:"🧮 代入 A=ab, B=3b², C=3ab",formula:"S=4ab+2·3b²+3ab"},
+                    {text:"🧮 化简：S = 7ab + 6b²",formula:"S=7ab+6b²",update:{valTotal:"7ab+6b²"}},
+                    {text:"🔢 代入 a=1, b=0.5：S=7×1×0.5 + 6×0.5²",formula:"=3.5+6×0.25"},
+                    {text:"🧮 S=3.5+1.5=5(㎡)",formula:"S=5㎡"},
+                    {text:"💰 费用=5×200=1000（元）",formula:"1000元"},
+                    {text:"✅ 答案：S=7ab+6b²；费用1000元",formula:"完成！"}
+                ]
+            },
+            '19-1': {
+                title: "🏥 第19题(任务1)：第一次报销",
+                content: `<p><strong>规则：</strong>第一次起付线300元，超出部分报销85%。</p>
+                <p><strong>已知：</strong>第一次住院费用4000元。</p>
+                <p><strong>求：</strong>医保报销费用。</p>`,
+                values: [{name:"费用",id:"m1fee",init:"4000"},{name:"起付线",id:"m1ded",init:"300"},{name:"报销率",id:"m1rate",init:"85%"},{name:"报销",id:"m1pay",init:"?"}],
+                steps: [
+                    {text:"🎬 报销 = (费用 - 起付线) × 85%",formula:"(4000-300)×0.85"},
+                    {text:"🧮 可报销部分=4000-300=3700",formula:"3700"},
+                    {text:"🧮 报销=3700×0.85=3145",formula:"3145元",update:{m1pay:"3145元"}},
+                    {text:"✅ 答案：3145元",formula:"完成！"}
+                ]
+            },
+            '19-2': {
+                title: "🏥 第19题(任务2)：反推住院费",
+                content: `<p><strong>规则：</strong>第二次起付线150元，超出部分报销85%。</p>
+                <p><strong>已知：</strong>第二次报销5710元。</p>
+                <p><strong>求：</strong>本次住院费用x。</p>`,
+                values: [{name:"起付线",id:"m2ded",init:"150"},{name:"报销",id:"m2pay",init:"5710"},{name:"x",id:"m2x",init:"?"}],
+                steps: [
+                    {text:"🎬 列方程：(x-150)×0.85=5710",formula:"(x-150)×0.85=5710"},
+                    {text:"🧮 x-150=5710÷0.85=6717.647…",formula:"x-150≈6717.65"},
+                    {text:"🧮 x≈6717.65+150≈6867.65",formula:"x≈6868",update:{m2x:"≈6868元"}},
+                    {text:"✅ 答案：约6868元",formula:"完成！"}
+                ]
+            },
+            '19-3': {
+                title: "🏥 第19题(任务3)：个人承担相等",
+                content: `<p><strong>规则：</strong>第一次起付线300元、第二次起付线150元，报销85%（个人承担15%）。</p>
+                <p><strong>已知：</strong>两次住院费用共3000元，且两次均达到起付线。</p>
+                <p><strong>求：</strong>两次住院费用分别是多少（个人承担恰好相等）。</p>`,
+                values: [{name:"设第一次",id:"m3x",init:"x"},{name:"第二次",id:"m3y",init:"3000-x"},{name:"结果",id:"m3r",init:"?"}],
+                steps: [
+                    {text:"🎬 个人承担 = 起付线 + (费用-起付线)×15%",formula:"个人=起付线+0.15(费用-起付线)"},
+                    {text:"🧮 第一次个人承担：300+0.15(x-300)=255+0.15x",formula:"=255+0.15x"},
+                    {text:"🧮 第二次个人承担：150+0.15(3000-x-150)=577.5-0.15x",formula:"=577.5-0.15x"},
+                    {text:"⚖️ 相等：255+0.15x=577.5-0.15x",formula:"0.3x=322.5"},
+                    {text:"🧮 x=1075，则第二次=3000-1075=1925",formula:"1075与1925",update:{m3r:"1075元、1925元"}},
+                    {text:"✅ 答案：1075元、1925元",formula:"完成！"}
+                ]
+            },
+            '20-1': {
+                title: "📐 第20题(1)：内半角基础",
+                content: `<p><strong>定义：</strong>若∠COD = ½∠AOB，则∠COD是∠AOB的<span class="highlight">内半角</span></p>
+                <p><strong>已知：</strong>∠AOB=70°，<span class="highlight">∠AOC=15°</span>，∠COD是∠AOB的内半角</p>
+                <p><strong>求：</strong><span class="highlight">∠BOD = ?</span></p>`,
+                values: [{name:"∠AOB",id:"v1",init:"70°"},{name:"∠AOC",id:"v2",init:"15°"},{name:"∠COD",id:"v3",init:"?"},{name:"∠COB",id:"v4",init:"?"},{name:"∠AOD",id:"v5",init:"?"},{name:"∠BOD",id:"v6",init:"?"}],
+                steps: [
+                    {text:"🎬 内半角定义：内半角 = 原角 ÷ 2",formula:"∠COD = ½ × ∠AOB"},
+                    {text:"📐 ∠COD = ½ × 70° = 35°",formula:"∠COD = 35°",update:{v3:"35°"}},
+                    {text:"📝 已知∠AOC = 15°（C靠近A这边）",formula:"∠AOC = 15°"},
+                    {text:"🧮 ∠COB = ∠AOB - ∠AOC = 70° - 15° = 55°",formula:"∠COB = 55°",update:{v4:"55°"}},
+                    {text:"🤔 D在哪？∠COD=35°，D可能在C的两侧",formula:"分析D的位置"},
+                    {text:"📐 若D在C和B之间：∠AOD = ∠AOC + ∠COD",formula:"∠AOD = 15° + 35° = 50°"},
+                    {text:"✅ ∠AOD = 50°",formula:"∠AOD = 50°",update:{v5:"50°"}},
+                    {text:"🧮 ∠BOD = ∠AOB - ∠AOD = 70° - 50°",formula:"∠BOD = 70° - 50°"},
+                    {text:"✅ ∠BOD = 20°",formula:"∠BOD = 20°",update:{v6:"20°"}},
+                    {text:"🔍 验证：若D在A侧，∠AOD = 15° - 35° < 0，不可能",formula:"D只能在B侧 ✓"},
+                    {text:"✅ 答案：∠BOD = 20°",formula:"答案：∠BOD = 20°"}
+                ]
+            },
+            '20-2': {
+                title: "📐 第20题(2)：旋转求角",
+                content: `<p><strong>已知：</strong>∠AOB = 63°</p>
+                <p>将∠AOB绕点O<span class="highlight">顺时针旋转α</span>至∠COD</p>
+                <p><strong>求：</strong>当∠COB是∠AOD的内半角时，<span class="highlight">α = ?</span></p>`,
+                values: [{name:"∠AOB",id:"v1",init:"63°"},{name:"旋转角α",id:"v2",init:"?"},{name:"∠COD",id:"v3",init:"63°"},{name:"∠AOD",id:"v4",init:"?"},{name:"∠COB",id:"v5",init:"?"},{name:"条件",id:"v6",init:"∠COB=½∠AOD"}],
+                steps: [
+                    {text:"🎬 ∠AOB = 63°，顺时针旋转α后得到∠COD",formula:"旋转后 ∠COD = ∠AOB = 63°"},
+                    {text:"📐 旋转α后：OA→OC，OB→OD",formula:"∠AOC = α，∠BOD = α"},
+                    {text:"📝 由图可知：∠AOD = ∠AOB + ∠BOD",formula:"∠AOD = 63° + α",update:{v4:"63°+α"}},
+                    {text:"📝 同理：∠COB = ∠COD - ∠BOD",formula:"∠COB = 63° - α",update:{v5:"63°-α"}},
+                    {text:"🎯 条件：∠COB 是 ∠AOD 的内半角",formula:"∠COB = ½ × ∠AOD"},
+                    {text:"📝 代入：63° - α = ½(63° + α)",formula:"63 - α = ½(63 + α)"},
+                    {text:"🧮 两边乘2：126 - 2α = 63 + α",formula:"126 - 2α = 63 + α"},
+                    {text:"🧮 移项：126 - 63 = α + 2α",formula:"63 = 3α"},
+                    {text:"✅ α = 21°",formula:"α = 21°",update:{v2:"21°"}},
+                    {text:"🔍 验证：∠COB = 63-21 = 42°，∠AOD = 63+21 = 84°",formula:"42° = ½ × 84° ✓"},
+                    {text:"✅ 答案：旋转角度 α = 21°",formula:"答案：α = 21°"}
+                ]
+            },
+            '20-3': {
+                title: "📐 第20题(3)：三角板旋转",
+                content: `<p><strong>已知：</strong>∠AOB = 30°，三角板∠COD = 30°</p>
+                <p>三角板以<span class="highlight">3°/秒</span>顺时针旋转一周</p>
+                <p><strong>求：</strong>OA,OB,OC,OD能否构成内半角？若能，求旋转时间</p>`,
+                values: [{name:"∠AOB",id:"v1",init:"30°"},{name:"∠COD",id:"v2",init:"30°"},{name:"速度",id:"v3",init:"3°/秒"},{name:"时间1",id:"v4",init:"?"},{name:"时间2",id:"v5",init:"?"},{name:"结论",id:"v6",init:"?"}],
+                steps: [
+                    {text:"🎬 设旋转角度为θ，分析四条射线的关系",formula:"∠AOB = ∠COD = 30°，速度3°/秒"},
+                    {text:"📐 设∠AOC = θ（旋转了θ度）",formula:"0° < θ < 360°"},
+                    {text:"📝 当C在∠AOB内部时(0<θ<30°)：",formula:"∠COB = 30° - θ，∠AOD = 30° + θ"},
+                    {text:"🎯 检验：∠COB = ½∠AOD？",formula:"30° - θ = ½(30° + θ)"},
+                    {text:"🧮 60 - 2θ = 30 + θ，得 3θ = 30",formula:"θ = 10°"},
+                    {text:"⏱️ 时间₁ = 10° ÷ 3°/秒 = 10/3秒",formula:"t₁ = 10/3 ≈ 3.33秒",update:{v4:"10/3秒"}},
+                    {text:"📐 当C转过B后(θ>30°)：∠BOC = θ - 30°",formula:"C在∠AOB外部"},
+                    {text:"🎯 检验：∠BOC = ½∠AOD？",formula:"θ - 30° = ½(30° + θ)"},
+                    {text:"🧮 2θ - 60 = 30 + θ，得 θ = 90°",formula:"θ = 90°"},
+                    {text:"⏱️ 时间₂ = 90° ÷ 3°/秒 = 30秒",formula:"t₂ = 30秒",update:{v5:"30秒"}},
+                    {text:"🔄 旋转一周还有对称位置：θ=190°, 270°",formula:"t₃=190/3秒, t₄=90秒"},
+                    {text:"✅ 答案：能构成内半角",formula:"时间：10/3秒、30秒、190/3秒、90秒",update:{v6:"能"}}
+                ]
+            }
+        };
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight - 100;
+            redraw();
+        }
+
+        function switchQuestion(q) {
+            stopAutoPlay();
+            document.querySelectorAll('#questionTab .tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.q === q);
+            });
+            currentQuestion = q;
+            setupQuestion();
+            resetAll();
+        }
+
+        function setupQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('panelTitle').textContent = q.title;
+            document.getElementById('problemContent').innerHTML = q.content;
+            const values = q.values || [];
+            document.getElementById('valueDisplay').innerHTML = values.map(v => 
+                `<div class="value-box" id="box_${v.id}"><div class="name">${v.name}</div><div class="value" id="${v.id}">${v.init}</div></div>`
+            ).join('');
+            totalSteps = (q.steps || []).length;
+            updateProgress();
+            redraw();
+        }
+
+        function redraw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (currentQuestion === '1') drawQ1();
+            else if (currentQuestion === '2') drawQ2();
+            else if (currentQuestion === '3') drawQ3();
+            else if (currentQuestion === '4') drawQ4();
+            else if (currentQuestion === '5') drawQ5();
+            else if (currentQuestion === '6') drawQ6();
+            else if (currentQuestion === '7') drawQ7();
+            else if (currentQuestion === '8') drawQ8();
+            else if (currentQuestion === '9') drawQ9();
+            else if (currentQuestion === '10') drawQ10();
+            else if (currentQuestion === '11') drawQ11();
+            else if (currentQuestion === '12') drawQ12();
+            else if (currentQuestion === '13') drawQ13();
+            else if (currentQuestion === '14-1') drawQ14_1();
+            else if (currentQuestion === '14-2') drawQ14_2();
+            else if (currentQuestion === '14-3') drawQ14_3();
+            else if (currentQuestion === '15') drawQ15();
+            else if (currentQuestion === '16-1') drawQ16_1();
+            else if (currentQuestion === '16-2') drawQ16_2();
+            else if (currentQuestion === '17-1') drawQ17_1();
+            else if (currentQuestion === '17-2') drawQ17_2();
+            else if (currentQuestion === '18-1') drawBookshelf();
+            else if (currentQuestion === '18-2') drawBookshelf();
+            else if (currentQuestion === '19-1') drawMedical();
+            else if (currentQuestion === '19-2') drawMedical();
+            else if (currentQuestion === '19-3') drawMedical();
+            else if (currentQuestion === '20-1') drawAngle1();
+            else if (currentQuestion === '20-2') drawAngle2();
+            else if (currentQuestion === '20-3') drawAngle3();
+        }
+
+        function drawTitle(subTitle) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(255,255,255,0.9)';
+            ctx.font = 'bold 24px Arial';
+            ctx.fillText(subTitle, 30, 55);
+            ctx.strokeStyle = 'rgba(0,212,255,0.35)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(30, 70);
+            ctx.lineTo(Math.min(canvas.width - 30, 520), 70);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawQ1() {
+            drawTitle('第1题：倒数');
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 52px Arial';
+            ctx.fillText('2025', cx, cy - 30);
+            ctx.font = '20px Arial';
+            ctx.fillStyle = 'rgba(255,255,255,0.75)';
+            ctx.fillText('倒数：把“1”放到分子，原数放到分母', cx, cy + 10);
+
+            if (currentStep >= 3) {
+                ctx.fillStyle = '#00d4ff';
+                ctx.font = 'bold 56px Arial';
+                ctx.fillText('1/2025', cx, cy + 90);
+            }
+            ctx.restore();
+        }
+
+        function drawQ2() {
+            drawTitle('第2题：科学记数法');
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 34px Arial';
+            ctx.fillText('280000000000', cx, cy - 60);
+
+            // show decimal moving idea
+            ctx.strokeStyle = 'rgba(255,193,7,0.8)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(cx - 190, cy - 40);
+            ctx.lineTo(cx + 190, cy - 40);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,193,7,0.85)';
+            ctx.font = '18px Arial';
+            ctx.fillText('把小数点移到 2 后面得到 2.8', cx, cy - 10);
+
+            if (currentStep >= 5) {
+                ctx.fillStyle = '#00d4ff';
+                ctx.font = 'bold 40px Arial';
+                ctx.fillText('2.8 × 10¹¹', cx, cy + 70);
+            } else if (currentStep >= 3) {
+                ctx.fillStyle = '#00d4ff';
+                ctx.font = 'bold 40px Arial';
+                ctx.fillText('2.8 × 10ⁿ', cx, cy + 70);
+            }
+            ctx.restore();
+        }
+
+        function drawGridNet(originX, originY, cellSize, cells, style) {
+            ctx.save();
+            ctx.strokeStyle = style.stroke;
+            ctx.fillStyle = style.fill;
+            ctx.lineWidth = style.lineWidth || 2;
+            for (const [x, y] of cells) {
+                const px = originX + x * cellSize;
+                const py = originY + y * cellSize;
+                ctx.fillRect(px, py, cellSize, cellSize);
+                ctx.strokeRect(px, py, cellSize, cellSize);
+            }
+            ctx.restore();
+        }
+
+        function drawIsoCube(x, y, s, colors) {
+            ctx.save();
+            // top
+            ctx.fillStyle = colors.top;
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + s, y - s * 0.5);
+            ctx.lineTo(x + 2 * s, y);
+            ctx.lineTo(x + s, y + s * 0.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // left
+            ctx.fillStyle = colors.left;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + s, y + s * 0.5);
+            ctx.lineTo(x + s, y + s * 1.5);
+            ctx.lineTo(x, y + s);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // right
+            ctx.fillStyle = colors.right;
+            ctx.beginPath();
+            ctx.moveTo(x + s, y + s * 0.5);
+            ctx.lineTo(x + 2 * s, y);
+            ctx.lineTo(x + 2 * s, y + s);
+            ctx.lineTo(x + s, y + s * 1.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawQ3() {
+            drawTitle('第3题：正方体展开图');
+            const cell = 32;
+            const baseY = 120;
+
+            // cell coordinates (same as我们内部判定)
+            const netA = [[0,0],[1,0],[2,0],[3,0],[0,-1],[1,-1]];
+            const netB = [[0,0],[1,0],[2,0],[3,0],[0,-1],[2,-1]];
+            const netC = [[0,-2],[1,-2],[1,-1],[2,-1],[3,-1],[2,0]];
+            const netD = [[0,0],[1,0],[2,0],[3,0],[4,0],[1,-1]];
+
+            const styleNormal = { fill: 'rgba(255,255,255,0.05)', stroke: 'rgba(255,255,255,0.55)', lineWidth: 2 };
+            const styleBad = { fill: 'rgba(244,67,54,0.12)', stroke: 'rgba(244,67,54,0.9)', lineWidth: 3 };
+            const styleGood = { fill: 'rgba(76,175,80,0.15)', stroke: 'rgba(76,175,80,0.9)', lineWidth: 3 };
+
+            const blocks = [
+                { key: 'A', x: 60, cells: netA },
+                { key: 'B', x: 240, cells: netB },
+                { key: 'C', x: 420, cells: netC },
+                { key: 'D', x: 600, cells: netD }
+            ];
+
+            ctx.save();
+            ctx.font = 'bold 18px Arial';
+            ctx.fillStyle = '#fff';
+            ctx.fillText('A', 60, baseY - 15);
+            ctx.fillText('B', 240, baseY - 15);
+            ctx.fillText('C', 420, baseY - 15);
+            ctx.fillText('D', 600, baseY - 15);
+            ctx.restore();
+
+            for (const b of blocks) {
+                let st = styleNormal;
+                if (currentStep >= 3 && b.key === 'A') st = styleBad;
+                if (currentStep >= 4 && b.key === 'B') st = styleBad;
+                if (currentStep >= 6 && b.key === 'D') st = styleBad;
+                if (currentStep >= 5 && b.key === 'C') st = styleGood;
+                drawGridNet(b.x, baseY + 60, cell, b.cells, st);
+            }
+
+            // show cube build for C
+            if (currentStep >= 5) {
+                const x = Math.min(canvas.width - 320, 760);
+                const y = 220;
+                drawIsoCube(x, y, 70, {
+                    top: 'rgba(0,212,255,0.25)',
+                    left: 'rgba(255,152,0,0.25)',
+                    right: 'rgba(76,175,80,0.25)'
+                });
+                ctx.save();
+                ctx.fillStyle = '#00d4ff';
+                ctx.font = 'bold 18px Arial';
+                ctx.fillText('折叠示意（选C）', x, y + 170);
+                ctx.restore();
+            }
+        }
+
+        function drawQ4() {
+            drawTitle('第4题：角平分线');
+            const cx = canvas.width / 2 - 80;
+            const cy = canvas.height / 2 + 40;
+            const r = 280;
+            const aAOB = 55 * Math.PI / 180;
+            const aHalf = (55 / 2) * Math.PI / 180;
+
+            ctx.save();
+            // OA (base)
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + r, cy);
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 20px Arial';
+            ctx.fillText('A', cx + r + 10, cy + 8);
+
+            // OB
+            if (currentStep >= 1) {
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + r * Math.cos(aAOB), cy - r * Math.sin(aAOB));
+                ctx.stroke();
+                ctx.fillText('B', cx + r * Math.cos(aAOB) + 10, cy - r * Math.sin(aAOB));
+            }
+
+            // OC (bisector)
+            if (currentStep >= 2) {
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + r * Math.cos(aHalf), cy - r * Math.sin(aHalf));
+                ctx.strokeStyle = '#00d4ff';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+                ctx.fillStyle = '#00d4ff';
+                ctx.fillText('C', cx + r * Math.cos(aHalf) + 10, cy - r * Math.sin(aHalf));
+            }
+
+            // angle fill
+            if (currentStep >= 3) {
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, 90, -aHalf, 0, false);
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(255,152,0,0.25)';
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, 70, -aAOB, -aHalf, false);
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(76,175,80,0.25)';
+                ctx.fill();
+            }
+
+            // O
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillText('O', cx - 24, cy + 26);
+
+            // side labels
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#fff';
+            ctx.font = '16px Arial';
+            let ly = 120;
+            ctx.fillText('∠AOB = 55°', cx + 260, ly);
+            if (currentStep >= 2) {
+                ly += 24;
+                ctx.fillStyle = '#00d4ff';
+                ctx.fillText('OC 平分 ∠AOB', cx + 260, ly);
+            }
+            if (currentStep >= 5) {
+                ly += 24;
+                ctx.fillStyle = '#ff5722';
+                ctx.font = 'bold 18px Arial';
+                ctx.fillText('∠COB = 27°30′ ✓', cx + 260, ly);
+            }
+            ctx.restore();
+        }
+
+        function drawQ5() {
+            drawTitle('第5题：截面形状');
+            const startX = 70;
+            const y = 140;
+            const gap = 170;
+            const w = 110;
+            const h = 140;
+
+            function label(x, t, active) {
+                ctx.save();
+                ctx.fillStyle = active ? '#00d4ff' : '#fff';
+                ctx.font = 'bold 18px Arial';
+                ctx.fillText(t, x, y - 20);
+                ctx.restore();
+            }
+
+            // A cube
+            label(startX, 'A', currentStep >= 2);
+            ctx.save();
+            ctx.translate(startX, y);
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(0, 20, w, w);
+            ctx.strokeRect(18, 0, w, w);
+            ctx.beginPath();
+            ctx.moveTo(0, 20); ctx.lineTo(18, 0);
+            ctx.moveTo(w, 20); ctx.lineTo(w + 18, 0);
+            ctx.moveTo(w, w + 20); ctx.lineTo(w + 18, w);
+            ctx.stroke();
+            if (currentStep >= 2) {
+                ctx.strokeStyle = 'rgba(255,152,0,0.9)';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(20, 40, 70, 50); // rectangle section idea
+                ctx.fillStyle = 'rgba(255,152,0,0.18)';
+                ctx.fillRect(20, 40, 70, 50);
+            }
+            ctx.restore();
+
+            // B cylinder
+            label(startX + gap, 'B', currentStep >= 3);
+            ctx.save();
+            ctx.translate(startX + gap, y);
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(w / 2, 10, w / 2, 18, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, 10); ctx.lineTo(0, h);
+            ctx.moveTo(w, 10); ctx.lineTo(w, h);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(w / 2, h, w / 2, 18, 0, 0, Math.PI);
+            ctx.stroke();
+            if (currentStep >= 3) {
+                ctx.strokeStyle = 'rgba(76,175,80,0.9)';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(20, 30, 70, 70);
+                ctx.fillStyle = 'rgba(76,175,80,0.18)';
+                ctx.fillRect(20, 30, 70, 70);
+            }
+            ctx.restore();
+
+            // C cone
+            label(startX + 2 * gap, 'C', currentStep >= 4);
+            ctx.save();
+            ctx.translate(startX + 2 * gap, y);
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(w / 2, 0);
+            ctx.lineTo(0, h);
+            ctx.lineTo(w, h);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(w / 2, h, w / 2, 18, 0, 0, Math.PI);
+            ctx.stroke();
+            if (currentStep >= 4) {
+                // show a typical section (ellipse/curve), not rectangle
+                ctx.strokeStyle = 'rgba(244,67,54,0.9)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.ellipse(w / 2, 85, 42, 16, -0.2, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(244,67,54,0.18)';
+                ctx.beginPath();
+                ctx.ellipse(w / 2, 85, 42, 16, -0.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // D prism
+            label(startX + 3 * gap, 'D', currentStep >= 5);
+            ctx.save();
+            ctx.translate(startX + 3 * gap, y);
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(10, 20, w, h - 30);
+            ctx.strokeRect(28, 0, w, h - 30);
+            ctx.beginPath();
+            ctx.moveTo(10, 20); ctx.lineTo(28, 0);
+            ctx.moveTo(10 + w, 20); ctx.lineTo(28 + w, 0);
+            ctx.moveTo(10 + w, h - 10); ctx.lineTo(28 + w, h - 30);
+            ctx.stroke();
+            if (currentStep >= 5) {
+                ctx.strokeStyle = 'rgba(255,152,0,0.9)';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(35, 45, 70, 60);
+                ctx.fillStyle = 'rgba(255,152,0,0.18)';
+                ctx.fillRect(35, 45, 70, 60);
+            }
+            ctx.restore();
+
+            // conclusion
+            if (currentStep >= 6) {
+                ctx.save();
+                ctx.fillStyle = '#ff5722';
+                ctx.font = 'bold 22px Arial';
+                ctx.fillText('不可能得到长方形截面：C（圆锥）', 70, Math.min(canvas.height - 60, 420));
+                ctx.restore();
+            }
+        }
+
+        function drawSimpleCard(title, lines, accent = '#00d4ff') {
+            drawTitle(title);
+            ctx.save();
+            const x = 40;
+            const y = 120;
+            const w = Math.min(canvas.width - 80, 860);
+            const h = Math.min(canvas.height - 200, 360);
+            ctx.fillStyle = 'rgba(0,0,0,0.25)';
+            ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, 18);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = accent;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(x + 18, y + 18);
+            ctx.lineTo(x + 18, y + h - 18);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(255,255,255,0.92)';
+            ctx.font = '18px Arial';
+            let ly = y + 48;
+            for (const line of lines) {
+                ctx.fillText(line, x + 44, ly);
+                ly += 30;
+            }
+            ctx.restore();
+        }
+
+        function drawQ6() {
+            const lines = [
+                'A  |x| = -x  (当 x=-5 时成立)',
+                'B  2x=2y ⇒ x=y  (同除以2)',
+                'C  x-2=y-2 ⇒ x=y  (同加2)',
+                'D  3x=3y ⇒ 3/x=3/y  (⚠️ 需要x,y≠0)'
+            ];
+            drawSimpleCard('第6题：错误说法', lines, currentStep >= 5 ? '#ff5722' : '#00d4ff');
+            if (currentStep >= 5) {
+                ctx.save();
+                ctx.fillStyle = '#ff5722';
+                ctx.font = 'bold 24px Arial';
+                ctx.fillText('结论：D 错（因为可能出现除以0）', 40, Math.min(canvas.height - 60, 520));
+                ctx.restore();
+            }
+        }
+
+        function drawQ7() {
+            drawTitle('第7题：音符时长');
+            const cx = canvas.width / 2;
+            const y = 170;
+            ctx.save();
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.font = '18px Arial';
+            ctx.fillText('四分音符：t/4（共m个）', 60, y);
+            ctx.fillText('八分音符：t/8（共n个）', 60, y + 32);
+            ctx.fillStyle = '#00d4ff';
+            ctx.font = 'bold 26px Arial';
+            if (currentStep >= 5) {
+                ctx.fillText('T = (m/4)t + (n/8)t  →  选 A', 60, y + 92);
+            } else {
+                ctx.fillText('T = m·(t/4) + n·(t/8)', 60, y + 92);
+            }
+
+            // simple timeline bar
+            const bx = 60;
+            const by = y + 140;
+            const bw = Math.min(canvas.width - 140, 680);
+            const bh = 26;
+            ctx.fillStyle = 'rgba(255,255,255,0.08)';
+            ctx.fillRect(bx, by, bw, bh);
+            ctx.fillStyle = 'rgba(0,212,255,0.35)';
+            ctx.fillRect(bx, by, bw * 0.62, bh);
+            ctx.fillStyle = 'rgba(255,152,0,0.35)';
+            ctx.fillRect(bx + bw * 0.62, by, bw * 0.38, bh);
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            ctx.font = '14px Arial';
+            ctx.fillText('四分音符累计', bx + 8, by + 18);
+            ctx.fillText('八分音符累计', bx + bw * 0.62 + 8, by + 18);
+            ctx.restore();
+        }
+
+        function drawClockHands(cx, cy, r, deg, style, w = 4) {
+            const a = (deg - 90) * Math.PI / 180;
+            ctx.save();
+            ctx.strokeStyle = style;
+            ctx.lineWidth = w;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawQ8() {
+            drawTitle('第8题：钟表重合');
+            const cx = Math.min(canvas.width * 0.55, canvas.width - 220);
+            const cy = canvas.height / 2 + 10;
+            const r = Math.min(190, canvas.height * 0.32);
+
+            // face
+            ctx.save();
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
+            ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.75)';
+            ctx.font = '14px Arial';
+            for (let i = 1; i <= 12; i++) {
+                const ang = (i * 30 - 90) * Math.PI / 180;
+                const tx = cx + Math.cos(ang) * (r - 24);
+                const ty = cy + Math.sin(ang) * (r - 24) + 5;
+                ctx.fillText(String(i), tx - 4, ty);
+            }
+
+            // time
+            // start: 3:00 => hour=90°, minute=0°
+            let t = 0;
+            if (currentStep >= 4) t = 16.36;
+            const minDeg = 6 * t;
+            const hourDeg = 90 + 0.5 * t;
+
+            drawClockHands(cx, cy, r * 0.88, minDeg, '#00d4ff', 4);
+            drawClockHands(cx, cy, r * 0.62, hourDeg, '#ff9800', 6);
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            const lines = [
+                '初始：3:00，时针=90°，分针=0°',
+                '分针速度 6°/分，时针速度 0.5°/分',
+                '追及：6t = 90 + 0.5t ⇒ t≈16.36 分',
+                '约 16 分钟（选 A）'
+            ];
+            drawSimpleCard('解题关键', lines, currentStep >= 5 ? '#4caf50' : '#00d4ff');
+        }
+
+        function drawQ9() {
+            drawTitle('第9题：相对面');
+            const size = 70;
+            const ox = 120;
+            const oy = 170;
+            const cells = [
+                {k:'A',x:0,y:0},
+                {k:'chalk',x:1,y:0},
+                {k:'B',x:1,y:1},
+                {k:'C',x:2,y:1},
+                {k:'D',x:2,y:2},
+                {k:'E',x:3,y:2},
+            ];
+            ctx.save();
+            for (const c of cells) {
+                const x = ox + c.x * size;
+                const y = oy + c.y * size;
+                const isFront = c.k === 'chalk';
+                const isOpp = currentStep >= 4 && c.k === 'D';
+                ctx.fillStyle = isOpp ? 'rgba(255,87,34,0.25)' : isFront ? 'rgba(0,212,255,0.22)' : 'rgba(255,255,255,0.06)';
+                ctx.strokeStyle = isOpp ? '#ff5722' : isFront ? '#00d4ff' : 'rgba(255,255,255,0.35)';
+                ctx.lineWidth = isOpp || isFront ? 3 : 2;
+                ctx.fillRect(x, y, size, size);
+                ctx.strokeRect(x, y, size, size);
+                ctx.fillStyle = isOpp ? '#ff5722' : isFront ? '#00d4ff' : '#fff';
+                ctx.font = isFront ? 'bold 16px Arial' : 'bold 20px Arial';
+                ctx.fillText(c.k, x + 12, y + 42);
+            }
+            ctx.restore();
+            if (currentStep >= 4) {
+                ctx.save();
+                ctx.fillStyle = '#ff5722';
+                ctx.font = 'bold 24px Arial';
+                ctx.fillText('相对面：D', 60, Math.min(canvas.height - 60, 520));
+                ctx.restore();
+            }
+        }
+
+        function drawQ10() {
+            drawTitle('第10题：线段中点');
+            const x1 = 120;
+            const x2 = Math.min(canvas.width - 120, 900);
+            const y = canvas.height / 2;
+            ctx.save();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(x1, y);
+            ctx.lineTo(x2, y);
+            ctx.stroke();
+            const A = x1;
+            const B = x2;
+            const C = (A + B) / 2;
+            const D = (C + B) / 2;
+            const E = D + (B - D) * 0.35;
+            function dot(x, label, color) {
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(x, y, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.font = 'bold 18px Arial';
+                ctx.fillText(label, x - 6, y - 16);
+            }
+            dot(A, 'A', '#fff');
+            dot(B, 'B', '#fff');
+            if (currentStep >= 1) dot(C, 'C', '#00d4ff');
+            if (currentStep >= 2) dot(D, 'D', '#ff9800');
+            if (currentStep >= 4) dot(E, 'E', '#4caf50');
+
+            if (currentStep >= 4) {
+                ctx.strokeStyle = 'rgba(255,152,0,0.9)';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.moveTo(D, y + 22);
+                ctx.lineTo(E, y + 22);
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(255,152,0,0.9)';
+                ctx.font = '16px Arial';
+                ctx.fillText('DE=2', (D + E) / 2 - 18, y + 54);
+            }
+            ctx.restore();
+
+            if (currentStep >= 5) {
+                ctx.save();
+                ctx.fillStyle = '#ff5722';
+                ctx.font = 'bold 24px Arial';
+                ctx.fillText('AE = 11', 60, Math.min(canvas.height - 60, 520));
+                ctx.restore();
+            }
+        }
+
+        function drawQ11() {
+            drawSimpleCard('第11题：代入验证', [
+                '令 x=3 代入：(x+2)/10 + (x-a)/2 = 1',
+                '5/10 + (3-a)/2 = 1 ⇒ 1/2 + (3-a)/2 = 1',
+                '(3-a)/2 = 1/2 ⇒ 3-a=1 ⇒ a=2'
+            ], currentStep >= 4 ? '#4caf50' : '#00d4ff');
+        }
+
+        function drawQ12() {
+            drawTitle('第12题：新运算');
+            const cx = canvas.width / 2;
+            const y = 190;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(80, y);
+            ctx.lineTo(Math.min(canvas.width - 80, 980), y);
+            ctx.stroke();
+            // points order: b < a < 0 < c
+            const bX = 220;
+            const aX = 360;
+            const oX = 440;
+            const cX = 760;
+            function tick(x, label, color) {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(x, y - 12);
+                ctx.lineTo(x, y + 12);
+                ctx.stroke();
+                ctx.fillStyle = color;
+                ctx.font = 'bold 18px Arial';
+                ctx.fillText(label, x - 8, y + 40);
+            }
+            tick(bX, 'b', '#ff9800');
+            tick(aX, 'a', '#00d4ff');
+            tick(oX, '0', '#fff');
+            tick(cX, 'c', '#4caf50');
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.font = '18px Arial';
+            ctx.fillText('b < a < 0 < c', 80, y - 30);
+            if (currentStep >= 5) {
+                ctx.fillStyle = '#ff5722';
+                ctx.font = 'bold 26px Arial';
+                ctx.fillText('(a★b) - (b◆c) = -a - c', 80, y + 92);
+            }
+            ctx.restore();
+        }
+
+        function drawQ13() {
+            drawTitle('第13题：火柴棒规律');
+            ctx.save();
+            const x = 80;
+            const y = 160;
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.font = '18px Arial';
+            ctx.fillText('6, 11, 16, ... 公差为 5', x, y);
+            ctx.fillStyle = '#00d4ff';
+            ctx.font = 'bold 26px Arial';
+            ctx.fillText('aₙ = 6 + (n-1)·5 = 5n + 1', x, y + 50);
+            if (currentStep >= 5) {
+                ctx.fillStyle = '#ff5722';
+                ctx.fillText('a₁₀₀ = 501', x, y + 100);
+            }
+            ctx.restore();
+        }
+
+        function drawQ14_1() { drawSimpleCard('第14题(1)', ['5 + (-9) - (-3) - 7', '化为：5-9+3-7', '结果：-8'], currentStep >= 2 ? '#4caf50' : '#00d4ff'); }
+        function drawQ14_2() { drawSimpleCard('第14题(2)', ['(-1)^2025 = -1', '2^3=8，|-5+3|=2', '8÷2×(-7)=-28', '原式=-1-(-28)=27'], currentStep >= 3 ? '#4caf50' : '#00d4ff'); }
+        function drawQ14_3() { drawSimpleCard('第14题(3)', ['x/2 - 2 - x/10 = 1/5', '两边×10：5x-20-x=2', '4x=22 ⇒ x=11/2'], currentStep >= 4 ? '#4caf50' : '#00d4ff'); }
+
+        function drawQ15() { drawSimpleCard('第15题', ['化简：x²-2(5x²-4y)+3(x²-y)', '=-6x²+5y', '代入x=-2,y=3：-24+15=-9'], currentStep >= 4 ? '#4caf50' : '#00d4ff'); }
+
+        const solid16Cubes = [
+            // footprint 3x2 platform + one stacked on left-front
+            {x:0,y:0,z:0},{x:1,y:0,z:0},{x:2,y:0,z:0},
+            {x:0,y:1,z:0},{x:1,y:1,z:0},{x:2,y:1,z:0},
+            {x:0,y:0,z:1}
+        ];
+
+        function computeSurfaceArea(cubes) {
+            const S = new Set(cubes.map(c => `${c.x},${c.y},${c.z}`));
+            let faces = 0;
+            const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+            for (const c of cubes) {
+                for (const [dx,dy,dz] of dirs) {
+                    const k = `${c.x+dx},${c.y+dy},${c.z+dz}`;
+                    if (!S.has(k)) faces += 1;
+                }
+            }
+            return faces;
+        }
+
+        function drawIsoCubes(ox, oy, s, cubes) {
+            // draw back-to-front for nicer overlap
+            const sorted = [...cubes].sort((a,b) => (a.x+a.y+a.z) - (b.x+b.y+b.z));
+            for (const c of sorted) {
+                const px = ox + (c.x - c.y) * s;
+                const py = oy + (c.x + c.y) * s * 0.5 - c.z * s * 0.9;
+                drawIsoCube(px, py, s, {
+                    top: 'rgba(0,212,255,0.22)',
+                    left: 'rgba(255,152,0,0.22)',
+                    right: 'rgba(76,175,80,0.22)'
+                });
+            }
+        }
+
+        function drawProjectionGrid(x, y, cell, cols, rows, filled, color) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+            ctx.lineWidth = 2;
+            for (let r = 0; r <= rows; r++) {
+                ctx.beginPath();
+                ctx.moveTo(x, y + r * cell);
+                ctx.lineTo(x + cols * cell, y + r * cell);
+                ctx.stroke();
+            }
+            for (let c = 0; c <= cols; c++) {
+                ctx.beginPath();
+                ctx.moveTo(x + c * cell, y);
+                ctx.lineTo(x + c * cell, y + rows * cell);
+                ctx.stroke();
+            }
+            ctx.fillStyle = color;
+            for (const [cx, cy] of filled) {
+                ctx.fillRect(x + cx * cell + 2, y + cy * cell + 2, cell - 4, cell - 4);
+            }
+            ctx.restore();
+        }
+
+        function drawQ16_1() {
+            drawTitle('第16题(1)：三视图');
+            // 3D
+            drawIsoCubes(140, 230, 55, solid16Cubes);
+
+            // front view: for each x take max z+1 among all y
+            const maxX = Math.max(...solid16Cubes.map(c => c.x));
+            const maxY = Math.max(...solid16Cubes.map(c => c.y));
+            const heights = [];
+            for (let x = 0; x <= maxX; x++) {
+                let h = 0;
+                for (const c of solid16Cubes) if (c.x === x) h = Math.max(h, c.z + 1);
+                heights.push(h);
+            }
+            const frontFilled = [];
+            for (let x = 0; x <= maxX; x++) {
+                for (let z = 0; z < heights[x]; z++) frontFilled.push([x, (Math.max(...heights)-1) - z]);
+            }
+            const topFilled = [];
+            const footprint = new Set(solid16Cubes.filter(c => c.z === 0).map(c => `${c.x},${c.y}`));
+            for (let y = 0; y <= maxY; y++) {
+                for (let x = 0; x <= maxX; x++) {
+                    if (footprint.has(`${x},${y}`)) topFilled.push([x, y]);
+                }
+            }
+
+            const cell = 34;
+            const fx = Math.min(canvas.width - 360, 720);
+            const fy = 170;
+            ctx.save();
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 18px Arial';
+            ctx.fillText('从正面看', fx, fy - 14);
+            ctx.fillText('从上面看', fx, fy + 170);
+            ctx.restore();
+            drawProjectionGrid(fx, fy, cell, maxX + 1, Math.max(...heights), frontFilled, 'rgba(0,212,255,0.22)');
+            drawProjectionGrid(fx, fy + 184, cell, maxX + 1, maxY + 1, topFilled, 'rgba(255,152,0,0.22)');
+        }
+
+        function drawQ16_2() {
+            drawTitle('第16题(2)：表面积');
+            drawIsoCubes(160, 260, 60, solid16Cubes);
+            const sa = computeSurfaceArea(solid16Cubes);
+            const lines = [
+                `小正方体个数 N = ${solid16Cubes.length}`,
+                `表面积（外露面数）= ${sa} （每面1cm²）`,
+                `所以表面积 = ${sa} cm²`
+            ];
+            drawSimpleCard('计算结果', lines, '#ff5722');
+        }
+
+        function drawQ17_1() { drawSimpleCard('第17题(1)', ['f(x)=2x+1', 'f(2025)=4051，f(2024)=4049', '差=2'], currentStep >= 3 ? '#4caf50' : '#00d4ff'); }
+        function drawQ17_2() { drawSimpleCard('第17题(2)', ['f(x)=2x+1', 'f(2x²+3x)=4x²+6x+1', 'f(2x²-3x)=4x²-6x+1', '相减=12x'], currentStep >= 3 ? '#4caf50' : '#00d4ff'); }
+
+        function drawBookshelf() {
+            const cx = canvas.width/2, cy = canvas.height/2;
+            ctx.save();
+            ctx.translate(cx-200, cy-150);
+            const w=300, h=280, d=80;
+
+            const isTotal = currentQuestion === '18-2';
+            const showA = isTotal ? currentStep >= 1 : currentStep >= 2;
+            const showB = isTotal ? currentStep >= 1 : currentStep >= 4;
+            const showC = isTotal ? currentStep >= 1 : currentStep >= 6;
+            
+            if(showC){ctx.fillStyle='rgba(76,175,80,0.3)';ctx.strokeStyle='#4caf50';ctx.lineWidth=3;ctx.fillRect(0,0,w,h);ctx.strokeRect(0,0,w,h);ctx.fillStyle='#4caf50';ctx.font='bold 20px Arial';ctx.fillText('后板C',w/2-30,h/2);ctx.fillText('3ab',w/2-20,h/2+25);}
+            if(showB){ctx.fillStyle='rgba(33,150,243,0.5)';ctx.strokeStyle='#2196f3';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(d,-d/2);ctx.lineTo(d,h-d/2);ctx.lineTo(0,h);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(w,0);ctx.lineTo(w+d,-d/2);ctx.lineTo(w+d,h-d/2);ctx.lineTo(w,h);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#2196f3';ctx.font='18px Arial';ctx.fillText('竖板B',w+d+10,h/2);ctx.fillText('3b²',w+d+10,h/2+22);}
+            if(showA){ctx.fillStyle='rgba(255,152,0,0.5)';ctx.strokeStyle='#ff9800';ctx.lineWidth=3;[0,h/3,2*h/3,h].forEach(y=>{ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(d,y-d/2);ctx.lineTo(w+d,y-d/2);ctx.lineTo(w,y);ctx.closePath();ctx.fill();ctx.stroke();});ctx.fillStyle='#ff9800';ctx.font='18px Arial';ctx.fillText('横板A×4',10,h+40);ctx.fillText('ab',10,h+60);}
+            ctx.fillStyle='#fff';ctx.font='bold 18px Arial';ctx.fillText('a',w/2-10,h+80);ctx.fillText('b',w+d+50,h/2-40);ctx.fillText('3b',-60,h/2);
+            ctx.restore();
+        }
+
+        function drawMedical() {
+            const cx=canvas.width/2, cy=canvas.height/2-50;
+            ctx.save();
+            const bw=500, bh=70, bx=cx-250;
+
+            const show1 = currentQuestion === '19-1';
+            const show2 = currentQuestion === '19-2';
+            const show3 = currentQuestion === '19-3';
+            
+            if(show1 && currentStep>=1){
+                ctx.fillStyle='#fff';ctx.font='bold 20px Arial';ctx.fillText('任务1：第一次住院 4000元',bx,70);
+                ctx.fillStyle='rgba(255,152,0,0.2)';ctx.fillRect(bx,90,bw,bh);ctx.strokeStyle='#ff9800';ctx.lineWidth=2;ctx.strokeRect(bx,90,bw,bh);
+                ctx.fillStyle='rgba(244,67,54,0.6)';ctx.fillRect(bx,90,bw*0.075,bh);
+                ctx.fillStyle='#fff';ctx.font='14px Arial';ctx.fillText('起付线300',bx+5,130);
+                if(currentStep>=3){ctx.fillStyle='rgba(76,175,80,0.6)';ctx.fillRect(bx+bw*0.075,90,bw*0.785,bh);ctx.fillStyle='#fff';ctx.font='bold 16px Arial';ctx.fillText('报销 3145元',bx+200,130);}
+            }
+            if(show2 && currentStep>=1){
+                ctx.fillStyle='#fff';ctx.font='bold 20px Arial';ctx.fillText('任务2：第二次住院 x元',bx,200);
+                ctx.fillStyle='rgba(33,150,243,0.2)';ctx.fillRect(bx,220,bw+30,bh);ctx.strokeStyle='#2196f3';ctx.lineWidth=2;ctx.strokeRect(bx,220,bw+30,bh);
+                ctx.fillStyle='rgba(244,67,54,0.6)';ctx.fillRect(bx,220,20,bh);
+                ctx.fillStyle='#fff';ctx.font='14px Arial';ctx.fillText('起付线150',bx+5,260);
+                ctx.fillStyle='rgba(76,175,80,0.6)';ctx.fillRect(bx+25,220,350,bh);ctx.fillStyle='#fff';ctx.font='bold 16px Arial';ctx.fillText('报销 5710元',bx+150,260);
+            }
+            if(show3 && currentStep>=1){
+                ctx.fillStyle='#fff';ctx.font='bold 20px Arial';ctx.fillText('任务3：两次共3000元，个人承担相等',bx,330);
+                ctx.fillStyle='rgba(255,152,0,0.3)';ctx.fillRect(bx,350,180,50);ctx.strokeStyle='#ff9800';ctx.strokeRect(bx,350,180,50);
+                ctx.fillStyle='rgba(33,150,243,0.3)';ctx.fillRect(bx+200,350,250,50);ctx.strokeStyle='#2196f3';ctx.strokeRect(bx+200,350,250,50);
+                ctx.fillStyle='#fff';ctx.font='16px Arial';ctx.fillText('第一次 x',bx+50,380);ctx.fillText('第二次 3000-x',bx+260,380);
+            }
+            ctx.restore();
+        }
+
+        function drawAngle1() {
+            const cx=canvas.width/2-100, cy=canvas.height/2+20, r=280;
+            ctx.save();
+            const aAOB=70*Math.PI/180, aAOC=15*Math.PI/180, aCOD=35*Math.PI/180;
+            
+            // OB
+            ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r,cy);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
+            ctx.fillStyle='#fff';ctx.font='bold 22px Arial';ctx.fillText('B',cx+r+10,cy+8);
+            // OA
+            ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*Math.cos(aAOB),cy-r*Math.sin(aAOB));ctx.stroke();
+            ctx.fillText('A',cx+r*Math.cos(aAOB)+10,cy-r*Math.sin(aAOB));
+            // O
+            ctx.beginPath();ctx.arc(cx,cy,6,0,Math.PI*2);ctx.fill();ctx.fillText('O',cx-25,cy+25);
+            
+            if(currentStep>=2){
+                const aC=aAOB-aAOC;
+                ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*Math.cos(aC),cy-r*Math.sin(aC));ctx.strokeStyle='#00d4ff';ctx.lineWidth=3;ctx.stroke();
+                ctx.fillStyle='#00d4ff';ctx.fillText('C',cx+r*Math.cos(aC)+10,cy-r*Math.sin(aC)-5);
+                ctx.beginPath();ctx.arc(cx,cy,60,-aAOB,-aC,false);ctx.strokeStyle='#00d4ff';ctx.lineWidth=2;ctx.stroke();
+            }
+            if(currentStep>=6){
+                const aC=aAOB-aAOC, aD=aAOB-(aAOC+aCOD);
+                ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*Math.cos(aD),cy-r*Math.sin(aD));ctx.strokeStyle='#4caf50';ctx.lineWidth=3;ctx.stroke();
+                ctx.fillStyle='#4caf50';ctx.fillText('D',cx+r*Math.cos(aD)+10,cy-r*Math.sin(aD)-5);
+                ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,100,-aC,-aD,false);ctx.lineTo(cx,cy);ctx.fillStyle='rgba(76,175,80,0.3)';ctx.fill();
+                ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,80,-aD,0,false);ctx.lineTo(cx,cy);ctx.fillStyle='rgba(255,87,34,0.3)';ctx.fill();
+            }
+            // 标注
+            ctx.fillStyle='#fff';ctx.font='16px Arial';ctx.textAlign='left';
+            let ly=80;ctx.fillText('∠AOB = 70°',cx+180,ly);
+            if(currentStep>=2){ly+=25;ctx.fillStyle='#00d4ff';ctx.fillText('∠AOC = 15°',cx+180,ly);ly+=25;ctx.fillText('∠COB = 55°',cx+180,ly);}
+            if(currentStep>=6){ly+=25;ctx.fillStyle='#4caf50';ctx.fillText('∠COD = 35° (内半角)',cx+180,ly);ly+=25;ctx.fillText('∠AOD = 50°',cx+180,ly);ly+=25;ctx.fillStyle='#ff5722';ctx.font='bold 18px Arial';ctx.fillText('∠BOD = 20° ✓',cx+180,ly);}
+            ctx.restore();
+        }
+
+        function drawAngle2() {
+            const cx=canvas.width/2-100, cy=canvas.height/2+20, r=250;
+            ctx.save();
+            const aAOB=63*Math.PI/180, alpha=(currentStep>=9?21:0)*Math.PI/180;
+            
+            // 原始位置 OA, OB
+            ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r,cy);ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=2;ctx.stroke();
+            ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*Math.cos(aAOB),cy-r*Math.sin(aAOB));ctx.stroke();
+            ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='18px Arial';ctx.fillText('B',cx+r+10,cy+5);ctx.fillText('A',cx+r*Math.cos(aAOB)+10,cy-r*Math.sin(aAOB));
+            
+            if(currentStep>=2){
+                // 旋转后 OC, OD
+                const showAlpha = currentStep>=9 ? alpha : (currentStep>=5 ? 15*Math.PI/180 : 0);
+                ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*Math.cos(-showAlpha),cy-r*Math.sin(-showAlpha));ctx.strokeStyle='#00d4ff';ctx.lineWidth=3;ctx.stroke();
+                ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*Math.cos(aAOB-showAlpha),cy-r*Math.sin(aAOB-showAlpha));ctx.stroke();
+                ctx.fillStyle='#00d4ff';ctx.font='bold 20px Arial';
+                ctx.fillText('D',cx+r*Math.cos(-showAlpha)+10,cy-r*Math.sin(-showAlpha)+20);
+                ctx.fillText('C',cx+r*Math.cos(aAOB-showAlpha)+10,cy-r*Math.sin(aAOB-showAlpha)-5);
+                
+                if(currentStep>=3){
+                    // ∠AOD
+                    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,80,-aAOB,showAlpha,false);ctx.lineTo(cx,cy);ctx.fillStyle='rgba(76,175,80,0.3)';ctx.fill();
+                    // ∠COB
+                    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,100,-(aAOB-showAlpha),0,false);ctx.lineTo(cx,cy);ctx.fillStyle='rgba(255,152,0,0.3)';ctx.fill();
+                }
+            }
+            ctx.beginPath();ctx.arc(cx,cy,6,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.font='bold 20px Arial';ctx.fillText('O',cx-25,cy+25);
+            
+            // 标注
+            ctx.fillStyle='#fff';ctx.font='16px Arial';ctx.textAlign='left';
+            let ly=80;ctx.fillText('∠AOB = ∠COD = 63°',cx+160,ly);
+            if(currentStep>=2){ly+=25;ctx.fillStyle='#ffc107';ctx.fillText('旋转角度 α',cx+160,ly);}
+            if(currentStep>=3){ly+=25;ctx.fillStyle='#4caf50';ctx.fillText('∠AOD = 63° + α',cx+160,ly);}
+            if(currentStep>=4){ly+=25;ctx.fillStyle='#ff9800';ctx.fillText('∠COB = 63° - α',cx+160,ly);}
+            if(currentStep>=5){ly+=25;ctx.fillStyle='#00d4ff';ctx.fillText('条件：∠COB = ½∠AOD',cx+160,ly);}
+            if(currentStep>=9){ly+=25;ctx.fillStyle='#ff5722';ctx.font='bold 18px Arial';ctx.fillText('α = 21° ✓',cx+160,ly);}
+            ctx.restore();
+        }
+
+        function drawAngle3() {
+            const cx=canvas.width/2-100, cy=canvas.height/2+20, r=220;
+            ctx.save();
+            const aAOB=30*Math.PI/180;
+            const theta = currentStep>=5 ? 10*Math.PI/180 : (currentStep>=8 ? 90*Math.PI/180 : 0);
+            
+            // OA, OB (固定)
+            ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r,cy);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
+            ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*Math.cos(aAOB),cy-r*Math.sin(aAOB));ctx.stroke();
+            ctx.fillStyle='#fff';ctx.font='bold 20px Arial';ctx.fillText('B',cx+r+10,cy+5);ctx.fillText('A',cx+r*Math.cos(aAOB)+10,cy-r*Math.sin(aAOB)-5);
+            
+            // OC, OD (旋转)
+            if(currentStep>=2){
+                const showTheta = currentStep>=9 ? 90*Math.PI/180 : (currentStep>=5 ? 10*Math.PI/180 : 5*Math.PI/180);
+                const aC = aAOB - showTheta;
+                const aD = aC - aAOB; // OD位置
+                
+                ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*Math.cos(aC),cy-r*Math.sin(aC));ctx.strokeStyle='#00d4ff';ctx.lineWidth=3;ctx.stroke();
+                ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*Math.cos(aD),cy-r*Math.sin(aD));ctx.strokeStyle='#4caf50';ctx.lineWidth=3;ctx.stroke();
+                ctx.fillStyle='#00d4ff';ctx.font='bold 20px Arial';ctx.fillText('C',cx+r*Math.cos(aC)+10,cy-r*Math.sin(aC)-5);
+                ctx.fillStyle='#4caf50';ctx.fillText('D',cx+r*Math.cos(aD)+10,cy-r*Math.sin(aD)+15);
+                
+                // 填充角度
+                if(currentStep>=3){
+                    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,70,-aAOB,showTheta,false);ctx.lineTo(cx,cy);ctx.fillStyle='rgba(76,175,80,0.3)';ctx.fill();
+                }
+            }
+            ctx.beginPath();ctx.arc(cx,cy,6,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.font='bold 20px Arial';ctx.fillText('O',cx-25,cy+25);
+            
+            // 标注
+            ctx.fillStyle='#fff';ctx.font='16px Arial';ctx.textAlign='left';
+            let ly=60;ctx.fillText('∠AOB = ∠COD = 30°',cx+150,ly);
+            ly+=25;ctx.fillText('旋转速度：3°/秒',cx+150,ly);
+            if(currentStep>=3){ly+=25;ctx.fillStyle='#ffc107';ctx.fillText('设旋转角度 θ',cx+150,ly);}
+            if(currentStep>=5){ly+=25;ctx.fillStyle='#4caf50';ctx.fillText('θ=10° → t₁=10/3秒 ✓',cx+150,ly);}
+            if(currentStep>=9){ly+=25;ctx.fillStyle='#00d4ff';ctx.fillText('θ=90° → t₂=30秒 ✓',cx+150,ly);}
+            if(currentStep>=11){ly+=25;ctx.fillStyle='#ff9800';ctx.fillText('还有：t₃=190/3秒, t₄=90秒',cx+150,ly);}
+            ctx.restore();
+        }
+
+        function showFormula(t){const e=document.getElementById('formulaDisplay');e.textContent=t;e.classList.add('show');}
+        function hideFormula(){document.getElementById('formulaDisplay').classList.remove('show');}
+        function updateProgress(){document.getElementById('progressFill').style.width=(currentStep/totalSteps*100)+'%';document.getElementById('progressText').textContent=`步骤 ${currentStep} / ${totalSteps}`;}
+        function updateButtons(){document.getElementById('prevBtn').disabled=currentStep<=0||autoPlaying;document.getElementById('nextBtn').disabled=currentStep>=totalSteps||autoPlaying;document.getElementById('startBtn').disabled=currentStep>0||autoPlaying;const b=document.getElementById('autoBtn');if(autoPlaying){b.textContent='⏹ 停止';b.classList.add('stop');b.classList.remove('auto');}else{b.textContent='🎬 整体演示';b.classList.remove('stop');b.classList.add('auto');}}
+        function updateValue(id,val){const e=document.getElementById(id);if(e){e.textContent=val;e.parentElement.classList.add('highlight');setTimeout(()=>e.parentElement.classList.remove('highlight'),1000);}}
+
+        async function executeStep(step){const q=questions[currentQuestion];const steps=q.steps||[];if(step>=steps.length)return;const s=steps[step];document.getElementById('stepText').textContent=s.text;if(s.formula)showFormula(s.formula);else hideFormula();if(s.update)for(const[id,val]of Object.entries(s.update))updateValue(id,val);redraw();}
+        async function nextStep(){if(currentStep>=totalSteps||autoPlaying)return;await executeStep(currentStep);currentStep++;updateProgress();updateButtons();}
+        function prevStep(){if(currentStep<=0||autoPlaying)return;currentStep--;const q=questions[currentQuestion];(q.values||[]).forEach(v=>{const el=document.getElementById(v.id);if(el)el.textContent=v.init;});for(let i=0;i<currentStep;i++){const s=(q.steps||[])[i];if(s&&s.update)for(const[id,val]of Object.entries(s.update)){const el=document.getElementById(id);if(el)el.textContent=val;}}if(currentStep>0){const s=(q.steps||[])[currentStep-1];document.getElementById('stepText').textContent=s.text;if(s.formula)showFormula(s.formula);}else{document.getElementById('stepText').textContent='选择题目，点击"开始教学"按钮开始学习 👉';hideFormula();}redraw();updateProgress();updateButtons();}
+        function startTeaching(){currentStep=0;nextStep();}
+        function autoPlay(){if(autoPlaying){stopAutoPlay();return;}resetAll();autoPlaying=true;document.getElementById('autoIndicator').classList.add('show');updateButtons();const interval=1500;let step=0;async function run(){if(!autoPlaying||step>=totalSteps){stopAutoPlay();return;}await executeStep(step);currentStep=step+1;updateProgress();step++;autoPlayTimer=setTimeout(run,interval);}run();}
+        function stopAutoPlay(){autoPlaying=false;if(autoPlayTimer){clearTimeout(autoPlayTimer);autoPlayTimer=null;}document.getElementById('autoIndicator').classList.remove('show');updateButtons();}
+        function resetAll(){stopAutoPlay();currentStep=0;hideFormula();document.getElementById('stepText').textContent='选择题目，点击"开始教学"按钮开始学习 👉';const q=questions[currentQuestion];(q.values||[]).forEach(v=>{const e=document.getElementById(v.id);if(e)e.textContent=v.init;});updateProgress();updateButtons();redraw();}
+
+        window.addEventListener('resize',resizeCanvas);
+        resizeCanvas();
+        renderTabs();
+        currentQuestion = tabOrder[0]?.key || '1';
+        setupQuestion();
+        updateButtons();
+    </script>
+</body>
+</html>
